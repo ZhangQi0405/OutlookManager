@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outlook邮件管理系统</title>
+    <!--
+        重构说明：
+        - 移除 cdn.tailwindcss.com 运行时编译器（原前端卡顿的最大元凶：
+          每次 DOM 更新都会触发全页样式重新生成）
+        - 移除 Google Fonts / unpkg Boxicons 外部请求（弱网白屏源头），
+          改为系统字体栈 + 内联 SVG 图标，页面零外部依赖
+    -->
+    <link rel="stylesheet" href="/static/css/variables.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/accounts.css">
+    <link rel="stylesheet" href="/static/css/emails.css">
+    <link rel="stylesheet" href="/static/css/modals.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+    <script>
+        // 防闪烁：body 渲染前同步决定显示登录页还是应用
+        (function () {
+            var token = localStorage.getItem('auth_token');
+            document.documentElement.style.setProperty('--auth-display', token ? 'none' : 'flex');
+            document.documentElement.style.setProperty('--app-display', token ? 'flex' : 'none');
+        })();
+    </script>
+</head>
+
+<body>
+    <!-- ============ SVG 图标库（内联 sprite，零网络请求） ============ -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+        <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6L22 7"/></symbol>
+        <symbol id="i-mail-open" viewBox="0 0 24 24"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10c0-.63.3-1.22.8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></symbol>
+        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+        <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+        <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+        <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/></symbol>
+        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+        <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m7 7-7-7 7-7"/></symbol>
+        <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></symbol>
+        <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41 12 22l-9-9V4a1 1 0 0 1 1-1h9l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+        <symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3Z"/></symbol>
+        <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16Z"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></symbol>
+        <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+        <symbol id="i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="m5 3 14 9-14 9V3Z"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+        <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z"/></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2Z"/><path d="M14 2v6h6"/></symbol>
+        <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2Z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></symbol>
+        <symbol id="i-archive" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="m10.29 3.86-8.47 14.14A2 2 0 0 0 3.53 21h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+        <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+        <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+        <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+    </svg>
+
+    <!-- ============ 登录/注册页面 ============ -->
+    <div id="authPage" class="auth-page" style="display: var(--auth-display, flex);">
+        <div class="auth-box">
+            <div class="auth-logo">
+                <div class="auth-logo-mark"><svg class="icon"><use href="#i-mail"/></svg></div>
+                <h1>Outlook 邮件管理</h1>
+                <p>欢迎使用 / Welcome Back</p>
+            </div>
+
+            <!-- 登录表单 -->
+            <div id="loginForm" class="auth-card">
+                <h2><svg class="icon"><use href="#i-login"/></svg> 账户登录</h2>
+                <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <input id="loginUsername" type="text" class="form-input" placeholder="请输入用户名"
+                        autocomplete="username" onkeypress="handleLoginKeyPress(event)">
+                </div>
+                <div class="form-group" style="margin-bottom:6px">
+                    <label class="form-label">密码</label>
+                    <input id="loginPassword" type="password" class="form-input" placeholder="请输入密码"
+                        autocomplete="current-password" onkeypress="handleLoginKeyPress(event)">
+                </div>
+                <p id="loginError" class="auth-error"></p>
+                <button id="loginBtn" class="btn btn-primary btn-block" style="padding:11px" onclick="login()">
+                    登录系统 <svg class="icon"><use href="#i-arrow-right"/></svg>
+                </button>
+                <p class="auth-switch">还没有账号？ <a onclick="switchToRegister()">立即注册新账户</a></p>
+            </div>
+
+            <!-- 注册表单 -->
+            <div id="registerForm" class="auth-card hidden">
+                <h2><svg class="icon"><use href="#i-user-plus"/></svg> 注册新账户</h2>
+                <div class="form-group">
+                    <label class="form-label">用户名（3-50字符）</label>
+                    <input id="registerUsername" type="text" class="form-input" placeholder="设置您的用户名"
+                        autocomplete="username" onkeypress="handleRegisterKeyPress(event)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">密码（至少6位）</label>
+                    <input id="registerPassword" type="password" class="form-input" placeholder="设置安全密码"
+                        autocomplete="new-password" onkeypress="handleRegisterKeyPress(event)">
+                </div>
+                <div class="form-group" style="margin-bottom:6px">
+                    <label class="form-label">确认密码</label>
+                    <input id="registerConfirmPassword" type="password" class="form-input" placeholder="再次输入密码确认"
+                        autocomplete="new-password" onkeypress="handleRegisterKeyPress(event)">
+                </div>
+                <p id="registerError" class="auth-error"></p>
+                <button id="registerBtn" class="btn btn-primary btn-block" style="padding:11px" onclick="register()">
+                    完成注册 <svg class="icon"><use href="#i-check"/></svg>
+                </button>
+                <p class="auth-switch">已有账号？ <a onclick="switchToLogin()">返回登录系统</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 主应用 ============ -->
+    <div id="appContainer" style="display: var(--app-display, none); width:100%; height:100%">
+        <div class="app-container">
+            <!-- 移动端遮罩 -->
+            <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+            <!-- 左侧菜单 -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-header">
+                    <div class="logo">
+                        <div class="logo-mark"><svg class="icon"><use href="#i-mail"/></svg></div>
+                        <div>
+                            <h1>邮件管理</h1>
+                            <p>Outlook Manager</p>
+                        </div>
+                    </div>
+                    <button class="toggle-btn" onclick="toggleSidebar()" title="折叠侧边栏">
+                        <svg class="icon"><use href="#i-menu"/></svg>
+                    </button>
+                </div>
+                <nav class="sidebar-nav">
+                    <button class="nav-item active" data-page="accounts" onclick="showPage('accounts', this)">
+                        <svg class="icon"><use href="#i-user"/></svg>
+                        <span class="nav-text">邮箱账户</span>
+                    </button>
+                    <button class="nav-item" data-page="addAccount" onclick="showPage('addAccount', this)">
+                        <svg class="icon"><use href="#i-user-plus"/></svg>
+                        <span class="nav-text">添加账户</span>
+                    </button>
+                    <button class="nav-item" data-page="batchAdd" onclick="showPage('batchAdd', this)">
+                        <svg class="icon"><use href="#i-layers"/></svg>
+                        <span class="nav-text">批量添加</span>
+                    </button>
+                    <div class="nav-divider"></div>
+                    <button class="nav-item" data-page="apiDocs" onclick="showPage('apiDocs', this)">
+                        <svg class="icon"><use href="#i-code"/></svg>
+                        <span class="nav-text">API 管理</span>
+                    </button>
+                    <button class="nav-item hidden" data-page="emails" id="emailsNav"
+                        onclick="showPage('emails', this)" oncontextmenu="showEmailsContextMenu(event)">
+                        <svg class="icon"><use href="#i-mail"/></svg>
+                        <span class="nav-text">邮件列表</span>
+                    </button>
+                </nav>
+
+                <!-- 侧边栏底部用户信息 -->
+                <div class="sidebar-footer" id="sidebarUserContainer">
+                    <button class="sidebar-user-btn" id="sidebarUserInfoBtn" onclick="toggleUserMenu(event)">
+                        <div class="avatar" id="sidebarUserAvatar">U</div>
+                        <div class="sidebar-user-meta">
+                            <div class="name" id="sidebarUsername"></div>
+                            <div class="sub">已登录</div>
+                        </div>
+                    </button>
+                    <div id="userPopupMenu" class="user-popup hidden">
+                        <button onclick="logout()">
+                            <svg class="icon"><use href="#i-logout"/></svg> 退出登录
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 主内容区域 -->
+            <main class="main-content">
+                <header class="main-header">
+                    <button class="mobile-menu-btn" id="mobileSidebarToggle" onclick="toggleMobileSidebar()">
+                        <svg class="icon icon-lg"><use href="#i-menu"/></svg>
+                    </button>
+                    <h2 id="pageTitle">邮箱账户管理</h2>
+                    <div class="header-right" id="headerActions"></div>
+                </header>
+
+                <div class="main-body scroll-area">
+                    <!-- ===== 邮箱账户列表页面 ===== -->
+                    <div id="accountsPage" class="page active">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="card-title">邮箱账户管理</div>
+                                    <div class="card-sub">管理所有已添加的邮箱账户</div>
+                                </div>
+                                <div class="card-actions">
+                                    <button class="btn btn-primary" onclick="showPage('addAccount')">
+                                        <svg class="icon"><use href="#i-plus"/></svg> 添加账户
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="showPage('batchAdd')">
+                                        <svg class="icon"><use href="#i-layers"/></svg> 批量操作
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="openPresetTagsModal()">
+                                        <svg class="icon"><use href="#i-bookmark"/></svg> 预设标签
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="loadAccounts()">
+                                        <svg class="icon"><use href="#i-refresh"/></svg> 刷新列表
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 搜索工具栏（单行） -->
+                            <div class="accounts-toolbar">
+                                <div class="input-icon-wrap">
+                                    <svg class="icon"><use href="#i-search"/></svg>
+                                    <input type="text" id="emailSearch" class="form-input" placeholder="按邮箱账号搜索..."
+                                        onkeypress="handleSearchKeyPress(event)">
+                                </div>
+                                <button id="tagFilterBtn" class="btn btn-secondary filter-btn" onclick="openTagFilterModal()">
+                                    <svg class="icon"><use href="#i-tag"/></svg> 标签筛选
+                                    <span id="tagFilterBadge" class="filter-badge hidden"></span>
+                                </button>
+                                <button class="btn btn-primary" onclick="searchAccounts()">搜索</button>
+                                <button class="btn btn-outline" onclick="clearSearch()">清除</button>
+                            </div>
+
+                            <!-- 已选标签展示 -->
+                            <div id="activeFilterTags" class="active-filter-tags"></div>
+
+                            <!-- 账户列表 -->
+                            <div id="accountsList" class="account-list">
+                                <div class="loading"><span class="spinner spinner-lg"></span><span>正在加载账户列表...</span></div>
+                            </div>
+
+                            <!-- 分页控件（含统计信息） -->
+                            <div id="accountsPagination" class="pagination hidden" style="margin-top:16px"></div>
+                        </div>
+                    </div>
+
+                    <!-- ===== 添加单个账户页面 ===== -->
+                    <div id="addAccountPage" class="page">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="card-title">添加邮箱账户</div>
+                                    <div class="card-sub">添加单个 Outlook 邮箱账户到系统</div>
+                                </div>
+                                <button class="btn btn-outline btn-sm" onclick="showPage('accounts')">
+                                    <svg class="icon"><use href="#i-arrow-left"/></svg> 返回列表
+                                </button>
+                            </div>
+
+                            <div class="form-narrow">
+                                <div class="form-group">
+                                    <label class="form-label">邮箱地址 <span class="req">*</span></label>
+                                    <input type="email" id="email" class="form-input" placeholder="example@outlook.com" required>
+                                    <p class="form-hint"><svg class="icon"><use href="#i-info"/></svg> 请输入有效的 Outlook 邮箱地址</p>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">刷新令牌 (Refresh Token) <span class="req">*</span></label>
+                                    <textarea id="refreshToken" class="form-input" rows="4"
+                                        placeholder="从Azure应用获取的refresh_token" required></textarea>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">客户端ID (Client ID) <span class="req">*</span></label>
+                                    <input type="text" id="clientId" class="form-input" placeholder="Azure应用的client_id" required>
+                                </div>
+
+                                <div class="info-box blue" style="margin-bottom:18px">
+                                    <h4><svg class="icon"><use href="#i-info"/></svg> 获取步骤：</h4>
+                                    <ol>
+                                        <li>访问 <a href="https://portal.azure.com" target="_blank" rel="noopener">Azure Portal</a></li>
+                                        <li>注册应用程序并配置权限</li>
+                                        <li>获取 Client ID 和 Refresh Token</li>
+                                        <li>确保应用有邮件读取权限</li>
+                                    </ol>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="accountTags">标签（可选，用逗号分隔）</label>
+                                    <input type="text" id="accountTags" class="form-input" placeholder="工作,个人,重要">
+                                </div>
+
+                                <div class="form-actions">
+                                    <button class="btn btn-primary" onclick="addAccount()" id="addAccountBtn">
+                                        <svg class="icon"><use href="#i-plus"/></svg> 添加账户
+                                    </button>
+                                    <button class="btn btn-outline" onclick="testAccountConnection()" id="testBtn">
+                                        <svg class="icon"><use href="#i-zap"/></svg> 测试连接
+                                    </button>
+                                    <button class="btn btn-danger-outline" onclick="clearAddAccountForm()">
+                                        <svg class="icon"><use href="#i-trash"/></svg> 清空表单
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== 批量添加账户页面 ===== -->
+                    <div id="batchAddPage" class="page">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="card-title">批量添加邮箱账户</div>
+                                    <div class="card-sub">一次性添加多个邮箱账户到系统</div>
+                                </div>
+                                <button class="btn btn-outline btn-sm" onclick="showPage('accounts')">
+                                    <svg class="icon"><use href="#i-arrow-left"/></svg> 返回列表
+                                </button>
+                            </div>
+
+                            <div class="form-wide">
+                                <div class="form-group">
+                                    <label class="form-label">批量账户信息</label>
+                                    <p class="form-hint" style="margin:0 0 8px">格式要求：<code>邮箱----密码----客户端ID----刷新令牌</code>（每行一个）</p>
+                                    <textarea id="batchAccounts" class="form-input mono" rows="9" style="font-size:12.5px"
+                                        placeholder="example1@outlook.com----password1----client_id1----refresh_token1"></textarea>
+                                </div>
+
+                                <div class="info-box yellow" style="margin-bottom:18px">
+                                    <h4><svg class="icon"><use href="#i-alert"/></svg> 注意事项：</h4>
+                                    <ul>
+                                        <li>确保所有账户信息格式正确，使用四个连字符(----)分隔字段</li>
+                                        <li>建议先测试少量账户再批量添加</li>
+                                        <li>添加过程中请勿刷新或关闭页面</li>
+                                    </ul>
+                                </div>
+
+                                <div class="form-actions">
+                                    <button class="btn btn-primary" onclick="batchAddAccounts()" id="batchAddBtn">
+                                        <svg class="icon"><use href="#i-layers"/></svg> 开始批量添加
+                                    </button>
+                                    <button class="btn btn-outline" onclick="validateBatchFormat()">
+                                        <svg class="icon"><use href="#i-shield"/></svg> 验证格式
+                                    </button>
+                                    <button class="btn btn-outline" onclick="loadSampleData()">
+                                        <svg class="icon"><use href="#i-file"/></svg> 加载示例
+                                    </button>
+                                    <button class="btn btn-danger-outline" onclick="clearBatchForm()">
+                                        <svg class="icon"><use href="#i-trash"/></svg> 清空表单
+                                    </button>
+                                </div>
+
+                                <!-- 批量添加进度 -->
+                                <div id="batchProgress" class="batch-progress hidden">
+                                    <h4>添加进度：</h4>
+                                    <div class="progress-track">
+                                        <div class="progress-fill" id="batchProgressFill"></div>
+                                    </div>
+                                    <div class="batch-progress-meta">
+                                        <span id="batchProgressText">准备中...</span>
+                                        <span id="batchProgressCount" class="batch-progress-count">0 / 0</span>
+                                    </div>
+                                </div>
+
+                                <!-- 批量添加结果 -->
+                                <div id="batchResults" class="batch-results hidden">
+                                    <h4>添加结果：</h4>
+                                    <div id="batchResultsList"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== API文档页面 ===== -->
+                    <div id="apiDocsPage" class="page">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="card-title">API 接口文档</div>
+                                    <div class="card-sub">RESTful API 描述与在线测试</div>
+                                </div>
+                                <div class="card-actions">
+                                    <button class="btn btn-outline btn-sm" onclick="copyApiBaseUrl()">
+                                        <svg class="icon"><use href="#i-copy"/></svg> 复制 Base URL
+                                    </button>
+                                    <button class="btn btn-outline btn-sm" onclick="downloadApiDocs()">
+                                        <svg class="icon"><use href="#i-download"/></svg> 下载文档
+                                    </button>
+                                    <button class="btn btn-primary btn-sm" onclick="window.open('/docs', '_blank')">
+                                        <svg class="icon"><use href="#i-external"/></svg> 完整 Swagger 文档
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="api-docs-container">
+                                <div class="api-endpoint">
+                                    <div class="api-endpoint-head">
+                                        <span class="api-method get">GET</span>
+                                        <span class="api-path">/api</span>
+                                        <button class="btn btn-outline btn-sm" onclick="tryApi('status')">
+                                            <svg class="icon"><use href="#i-play"/></svg> 运行测试
+                                        </button>
+                                    </div>
+                                    <div class="api-endpoint-body">
+                                        <p>系统健康检查接口（无需认证）</p>
+                                        <pre id="statusResponseData" class="api-response hidden"></pre>
+                                    </div>
+                                </div>
+
+                                <div class="api-endpoint">
+                                    <div class="api-endpoint-head">
+                                        <span class="api-method get">GET</span>
+                                        <span class="api-path">/accounts</span>
+                                        <button class="btn btn-outline btn-sm" onclick="tryApi('accounts')">
+                                            <svg class="icon"><use href="#i-play"/></svg> 运行测试
+                                        </button>
+                                    </div>
+                                    <div class="api-endpoint-body">
+                                        <p>获取邮箱账户列表，支持分页与搜索（需登录 Token）</p>
+                                        <pre id="accountsResponseData" class="api-response hidden"></pre>
+                                    </div>
+                                </div>
+
+                                <div class="api-endpoint">
+                                    <div class="api-endpoint-head">
+                                        <span class="api-method get">GET</span>
+                                        <span class="api-path">/emails/{email_id}?folder=all&amp;page=1&amp;page_size=100</span>
+                                        <button class="btn btn-outline btn-sm" onclick="tryApi('emails')">
+                                            <svg class="icon"><use href="#i-play"/></svg> 运行测试
+                                        </button>
+                                    </div>
+                                    <div class="api-endpoint-body">
+                                        <p>获取指定邮箱的邮件列表（folder 可选 all / inbox / junk，refresh=true 强制刷新缓存）</p>
+                                        <pre id="emailsResponseData" class="api-response hidden"></pre>
+                                    </div>
+                                </div>
+
+                                <div class="api-endpoint">
+                                    <div class="api-endpoint-head">
+                                        <span class="api-method get">GET</span>
+                                        <span class="api-path">/emails/{email_id}/{message_id}</span>
+                                        <button class="btn btn-outline btn-sm" onclick="tryApi('emailDetail')">
+                                            <svg class="icon"><use href="#i-play"/></svg> 运行测试
+                                        </button>
+                                    </div>
+                                    <div class="api-endpoint-body">
+                                        <p>获取邮件详细内容（正文 HTML/纯文本、附件列表）</p>
+                                        <pre id="emailDetailResponseData" class="api-response hidden"></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== 邮件列表页面 ===== -->
+                    <div id="emailsPage" class="page page-fill">
+                        <div class="card" style="display:flex;flex-direction:column;height:100%;min-height:0">
+                            <!-- 头部：账户徽章 + 操作 -->
+                            <div class="emails-header">
+                                <div class="emails-header-left">
+                                    <span class="email-badge" id="currentAccountEmail" title="点击复制邮箱地址"
+                                        onclick="copyEmailAddress(this.textContent)"><span></span></span>
+                                    <span class="sync-time">最近同步：<span id="lastUpdateTime" class="mono">-</span></span>
+                                </div>
+                                <div class="emails-header-actions">
+                                    <button class="btn btn-outline btn-sm" onclick="refreshEmails()" id="refreshBtn" title="刷新邮件">
+                                        <svg class="icon"><use href="#i-refresh"/></svg><span class="btn-label"> 刷新邮件</span>
+                                    </button>
+                                    <button class="btn btn-outline btn-sm" onclick="clearCache()" title="清除缓存">
+                                        <svg class="icon"><use href="#i-trash"/></svg><span class="btn-label"> 清除缓存</span>
+                                    </button>
+                                    <button class="btn btn-outline btn-sm" onclick="exportEmails()" title="导出 CSV">
+                                        <svg class="icon"><use href="#i-upload"/></svg><span class="btn-label"> 导出CSV</span>
+                                    </button>
+                                    <button class="btn btn-secondary btn-sm" onclick="backToAccounts()" title="返回列表">
+                                        <svg class="icon"><use href="#i-arrow-left"/></svg><span class="btn-label"> 返回列表</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 紧凑统计条 -->
+                            <div class="email-stats">
+                                <span class="stat-chip c-blue"><svg class="icon"><use href="#i-mail"/></svg> 总邮件 <b id="totalEmailCount">0</b></span>
+                                <span class="stat-chip c-indigo"><svg class="icon"><use href="#i-mail-open"/></svg> 未读 <b id="unreadEmailCount">0</b></span>
+                                <span class="stat-chip c-violet"><svg class="icon"><use href="#i-calendar"/></svg> 今日 <b id="todayEmailCount">0</b></span>
+                                <span class="stat-chip c-pink"><svg class="icon"><use href="#i-paperclip"/></svg> 附件 <b id="attachmentEmailCount">0</b></span>
+                            </div>
+
+                            <!-- 单行筛选栏 -->
+                            <div class="email-filter-bar">
+                                <div class="input-icon-wrap">
+                                    <svg class="icon"><use href="#i-search"/></svg>
+                                    <input type="text" class="form-input" id="emailSearchInput"
+                                        placeholder="搜索主题、发件人..." oninput="searchEmails()">
+                                </div>
+                                <div class="dropdown" id="folderDropdownContainer" data-filter="folder">
+                                    <button class="dropdown-trigger" onclick="toggleFilterDropdown('folder', event)">
+                                        <svg class="icon"><use href="#i-folder"/></svg>
+                                        <span id="folderFilterLabel">全部文件夹</span>
+                                        <svg class="icon chevron"><use href="#i-chevron-down"/></svg>
+                                    </button>
+                                    <div class="dropdown-panel">
+                                        <button class="dropdown-option selected" data-value="all">全部文件夹 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                        <button class="dropdown-option" data-value="inbox">收件箱 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                        <button class="dropdown-option" data-value="junk">垃圾邮件 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                    </div>
+                                </div>
+                                <div class="dropdown" id="statusDropdownContainer" data-filter="status">
+                                    <button class="dropdown-trigger" onclick="toggleFilterDropdown('status', event)">
+                                        <svg class="icon"><use href="#i-mail-open"/></svg>
+                                        <span id="statusFilterLabel">全部状态</span>
+                                        <svg class="icon chevron"><use href="#i-chevron-down"/></svg>
+                                    </button>
+                                    <div class="dropdown-panel">
+                                        <button class="dropdown-option selected" data-value="all">全部状态 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                        <button class="dropdown-option" data-value="unread">未读 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                        <button class="dropdown-option" data-value="read">已读 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                    </div>
+                                </div>
+                                <div class="dropdown" id="timeDropdownContainer" data-filter="time">
+                                    <button class="dropdown-trigger" onclick="toggleFilterDropdown('time', event)">
+                                        <svg class="icon"><use href="#i-clock"/></svg>
+                                        <span id="timeFilterLabel">今天</span>
+                                        <svg class="icon chevron"><use href="#i-chevron-down"/></svg>
+                                    </button>
+                                    <div class="dropdown-panel">
+                                        <button class="dropdown-option" data-value="all">全部时间 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                        <button class="dropdown-option selected" data-value="today">今天 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                        <button class="dropdown-option" data-value="week">本周 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                        <button class="dropdown-option" data-value="month">本月 <svg class="icon check"><use href="#i-check"/></svg></button>
+                                    </div>
+                                </div>
+                                <button class="btn btn-outline btn-sm" onclick="clearFilters()" title="清除筛选">
+                                    <svg class="icon"><use href="#i-filter"/></svg> 清除过滤
+                                </button>
+                            </div>
+
+                            <!-- 邮件列表（内部滚动） -->
+                            <div class="emails-scroll scroll-area">
+                                <div id="emailsList" class="email-list">
+                                    <div class="loading"><span class="spinner spinner-lg"></span><span>同步邮件中，请稍候...</span></div>
+                                </div>
+                            </div>
+
+                            <div id="emailsPagination" class="pagination emails-pagination hidden"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ============ 通知容器 ============ -->
+    <div id="notificationContainer" class="notification-container"></div>
+
+    <!-- ============ 邮件详情模态框 ============ -->
+    <div id="emailModal" class="modal-backdrop hidden">
+        <div class="modal-content modal-xl">
+            <div class="modal-header">
+                <h3 id="emailModalTitle">加载中...</h3>
+                <button class="modal-close" onclick="closeEmailModal()">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <div class="modal-body scroll-area" id="emailModalContent"></div>
+        </div>
+    </div>
+
+    <!-- ============ 标签管理模态框 ============ -->
+    <div id="tagsModal" class="modal-backdrop hidden">
+        <div class="modal-content modal-md">
+            <div class="modal-header">
+                <h3 id="tagsModalTitle"><svg class="icon"><use href="#i-tag"/></svg> 管理账户标签</h3>
+                <button class="modal-close" onclick="closeTagsModal()">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-section">
+                    <div class="modal-section-label">当前标签</div>
+                    <div id="currentTagsList" class="tag-pick-area"></div>
+                </div>
+                <div class="modal-section">
+                    <div class="modal-section-label"><svg class="icon"><use href="#i-bookmark"/></svg> 预设标签快选</div>
+                    <div id="presetTagsQuickPick" class="tag-pick-area"></div>
+                </div>
+                <div class="modal-section">
+                    <div class="modal-section-label">自定义输入标签</div>
+                    <div class="tag-input-row" style="margin-top:0">
+                        <input type="text" id="newTag" class="form-input" placeholder="输入并按回车添加..."
+                            onkeypress="if(event.key === 'Enter') addTag()">
+                        <button class="btn btn-primary" onclick="addTag()"><svg class="icon"><use href="#i-plus"/></svg></button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeTagsModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveAccountTags()">保存更改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 删除确认模态框 ============ -->
+    <div id="confirmDeleteModal" class="modal-backdrop hidden">
+        <div class="modal-content modal-sm">
+            <div class="modal-body" style="padding:26px 24px 20px">
+                <div class="confirm-icon"><svg class="icon"><use href="#i-trash"/></svg></div>
+                <div class="confirm-title">确定删除账户？</div>
+                <p class="confirm-text">即将删除：<b id="confirmDeleteEmail"></b></p>
+                <p class="confirm-warn">此操作不可恢复！</p>
+            </div>
+            <div class="modal-footer" style="border-top:none;background:transparent;padding-top:0">
+                <button class="btn btn-outline" style="flex:1" onclick="closeConfirmDeleteModal()">取消</button>
+                <button class="btn btn-danger" style="flex:1" onclick="confirmDeleteAccount()">
+                    <svg class="icon"><use href="#i-trash"/></svg> 确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 标签筛选模态框 ============ -->
+    <div id="tagFilterModal" class="modal-backdrop hidden">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3><svg class="icon"><use href="#i-filter"/></svg> 标签筛选</h3>
+                <button class="modal-close" onclick="closeTagFilterModal()">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="form-hint" style="margin:0 0 10px">点击标签以选择，可多选，然后选择筛选方式</p>
+                <div id="tagFilterList" class="tag-pick-area" style="min-height:60px"></div>
+            </div>
+            <div class="modal-footer stack">
+                <button class="btn btn-primary btn-block" onclick="applyTagFilter('include')">
+                    <svg class="icon"><use href="#i-search"/></svg> 查找已选标签账号
+                </button>
+                <button class="btn btn-danger-outline btn-block" onclick="applyTagFilter('exclude')">
+                    <svg class="icon"><use href="#i-x-circle"/></svg> 排除已选标签账号
+                </button>
+                <button class="btn btn-outline btn-block" onclick="closeTagFilterModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 预设标签管理模态框 ============ -->
+    <div id="presetTagsModal" class="modal-backdrop hidden">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3><svg class="icon"><use href="#i-bookmark"/></svg> 预设标签管理</h3>
+                <button class="modal-close" onclick="closePresetTagsModal()">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="form-hint" style="margin:0 0 10px">预设标签可以在管理账户标签时快速选择</p>
+                <div id="presetTagsList" class="tag-pick-area"></div>
+                <div class="tag-input-row">
+                    <input type="text" id="newPresetTag" class="form-input" placeholder="添加预设标签..."
+                        onkeypress="if(event.key === 'Enter') addPresetTag()">
+                    <button class="btn btn-primary" onclick="addPresetTag()"><svg class="icon"><use href="#i-plus"/></svg></button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closePresetTagsModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveAndClosePresetTagsModal()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 右键菜单 ============ -->
+    <div id="contextMenu" class="context-menu hidden">
+        <button onclick="openInNewTab()">
+            <svg class="icon"><use href="#i-external"/></svg> 在新窗口打开
+        </button>
+        <button onclick="copyAccountLink()">
+            <svg class="icon"><use href="#i-copy"/></svg> 复制账户链接
+        </button>
+        <div class="context-menu-divider"></div>
+        <button onclick="contextEditTags()">
+            <svg class="icon"><use href="#i-tag"/></svg> 管理标签
+        </button>
+        <button class="danger" onclick="contextDeleteAccount()">
+            <svg class="icon"><use href="#i-trash"/></svg> 删除账户
+        </button>
+    </div>
+
+    <!-- JS 模块（按依赖顺序加载，defer 不阻塞解析） -->
+    <script src="/static/js/utils.js" defer></script>
+    <script src="/static/js/auth.js" defer></script>
+    <script src="/static/js/sidebar.js" defer></script>
+    <script src="/static/js/accounts.js" defer></script>
+    <script src="/static/js/batch.js" defer></script>
+    <script src="/static/js/tags.js" defer></script>
+    <script src="/static/js/emails.js" defer></script>
+    <script src="/static/js/context-menu.js" defer></script>
+    <script src="/static/js/api-docs.js" defer></script>
+    <script src="/static/js/pages.js" defer></script>
+</body>
+
+</html>

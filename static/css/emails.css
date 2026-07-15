@@ -1,0 +1,507 @@
+/*
+ * 邮件页面样式
+ * 布局修复：
+ *  - 巨型渐变统计卡片(~120px) → 单行紧凑统计条，首屏可见邮件数提升一倍以上
+ *  - 筛选栏收敛为单行（搜索 + 3 下拉 + 清除）
+ *  - 邮件行两行紧凑设计（~58px/行）
+ * 性能修复：
+ *  - content-visibility: auto 跳过屏外邮件行的渲染（长列表滚动不再卡顿）
+ *  - hover 仅变化背景/边框色，无 transform/shadow 重排
+ */
+
+/* 邮件页头部 */
+.emails-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.emails-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.email-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    max-width: min(420px, 100%);
+    transition: background-color 0.15s ease;
+}
+
+.email-badge:hover {
+    background: var(--primary-border);
+}
+
+.email-badge span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.email-badge.copy-success {
+    background: var(--success-soft);
+    border-color: var(--success-border);
+    color: var(--success);
+}
+
+.sync-time {
+    font-size: 12px;
+    color: var(--text-3);
+    white-space: nowrap;
+}
+
+.emails-header-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+/* ============ 紧凑统计条 ============ */
+.email-stats {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--text-2);
+}
+
+.stat-chip .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.stat-chip b {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.stat-chip.c-blue .icon {
+    color: var(--primary);
+}
+
+.stat-chip.c-indigo .icon {
+    color: #6366f1;
+}
+
+.stat-chip.c-violet .icon {
+    color: #8b5cf6;
+}
+
+.stat-chip.c-pink .icon {
+    color: #d946ef;
+}
+
+/* ============ 筛选栏（单行） ============ */
+.email-filter-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 12px;
+}
+
+.email-filter-bar .input-icon-wrap {
+    flex: 1;
+    min-width: 180px;
+}
+
+.email-filter-bar .form-input {
+    background: var(--surface);
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+/* ============ 邮件列表 ============ */
+.emails-scroll {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 200px;
+    padding-right: 4px;
+}
+
+.email-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.email-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+    /* 关键性能优化：浏览器跳过视口外行的布局与绘制 */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 58px;
+}
+
+.email-item:hover {
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
+}
+
+.email-item.unread {
+    border-left-color: var(--primary);
+}
+
+.email-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text-2);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-transform: uppercase;
+}
+
+.email-item.unread .email-avatar {
+    background: var(--primary);
+    color: #fff;
+}
+
+.email-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.email-row-1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.email-subject {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.email-item.unread .email-subject {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.email-attach-icon {
+    color: #d946ef;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+}
+
+.email-date {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--text-3);
+    white-space: nowrap;
+}
+
+.email-item.unread .email-date {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.email-row-2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.email-from {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.email-folder-chip {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--text-3);
+}
+
+.email-folder-chip .icon {
+    width: 11px;
+    height: 11px;
+}
+
+/* 邮件分页 */
+.emails-pagination {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+/* ============ 邮件详情（模态框内容） ============ */
+.email-detail-head {
+    padding: 18px 22px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.email-detail-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), #6366f1);
+    color: #fff;
+    font-weight: 700;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-transform: uppercase;
+}
+
+.email-detail-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.email-detail-subject {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 6px;
+    word-break: break-word;
+}
+
+.email-detail-row {
+    display: flex;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-2);
+    line-height: 1.7;
+    min-width: 0;
+}
+
+.email-detail-row .k {
+    color: var(--text-3);
+    flex-shrink: 0;
+    width: 44px;
+}
+
+.email-detail-row .v {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.email-detail-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--text-3);
+}
+
+/* 内容 Tab */
+.email-content-wrap {
+    padding: 16px 22px 22px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.content-tabs {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 14px;
+    align-self: flex-start;
+    flex-wrap: wrap;
+}
+
+.content-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.content-tab:hover {
+    color: var(--text-2);
+}
+
+.content-tab.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.content-tab .count {
+    background: var(--primary);
+    color: #fff;
+    font-size: 10.5px;
+    padding: 0 6px;
+    border-radius: 999px;
+    line-height: 1.6;
+}
+
+.content-pane {
+    flex: 1;
+    min-height: 0;
+}
+
+/* HTML 视图 iframe */
+.email-html-frame {
+    width: 100%;
+    min-height: 460px;
+    height: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    display: block;
+}
+
+/* 纯文本视图 */
+.email-plain-view {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 18px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--text-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+/* 源码视图 */
+.email-raw-view {
+    background: #0f172a;
+    color: #4ade80;
+    border-radius: var(--radius-sm);
+    padding: 18px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow: auto;
+    max-height: 60vh;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+/* 附件列表 */
+.attachment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.attachment-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    transition: border-color 0.15s ease;
+}
+
+.attachment-item:hover {
+    border-color: var(--primary-border);
+}
+
+.attachment-item > .icon {
+    width: 26px;
+    height: 26px;
+    color: var(--primary);
+    opacity: 0.75;
+}
+
+.attachment-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.attachment-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.attachment-meta {
+    font-size: 11.5px;
+    color: var(--text-3);
+    margin-top: 1px;
+}

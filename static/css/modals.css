@@ -1,0 +1,293 @@
+/*
+ * 模态框、右键菜单
+ * 性能说明：遮罩使用纯 rgba（不用大面积 backdrop-filter），动画只用 transform/opacity
+ */
+
+/* ============ 模态框 ============ */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(15 23 42 / 0.5);
+    padding: 20px;
+    animation: fade-in 0.18s ease;
+}
+
+.modal-backdrop.hidden {
+    display: none;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.modal-content {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+    animation: modal-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-sm {
+    max-width: 400px;
+}
+
+.modal-md {
+    max-width: 460px;
+}
+
+.modal-xl {
+    max-width: 920px;
+    height: calc(100vh - 60px);
+    height: calc(100dvh - 60px);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    flex-shrink: 0;
+}
+
+.modal-header h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.modal-close {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--text-3);
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modal-close:hover {
+    background: var(--border);
+    color: var(--text);
+}
+
+.modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+}
+
+.modal-xl .modal-body {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+    flex-shrink: 0;
+}
+
+.modal-footer.stack {
+    flex-direction: column;
+}
+
+/* 删除确认弹窗 */
+.confirm-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: var(--danger-soft);
+    color: var(--danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.confirm-icon .icon {
+    width: 24px;
+    height: 24px;
+}
+
+.confirm-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+}
+
+.confirm-text {
+    font-size: 13px;
+    color: var(--text-2);
+    text-align: center;
+    margin-top: 6px;
+    word-break: break-all;
+}
+
+.confirm-warn {
+    font-size: 12px;
+    color: var(--danger);
+    text-align: center;
+    margin-top: 8px;
+}
+
+/* 标签选择区 */
+.tag-pick-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 42px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.tag-pick-area .placeholder {
+    font-size: 12.5px;
+    color: var(--text-3);
+    align-self: center;
+}
+
+.tag-filter-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.tag-filter-item:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.tag-filter-item.selected {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.tag-input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.tag-input-row .form-input {
+    flex: 1;
+}
+
+.modal-section-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.modal-section + .modal-section {
+    margin-top: 16px;
+}
+
+/* ============ 右键菜单 ============ */
+.context-menu {
+    position: fixed;
+    z-index: 9998;
+    min-width: 180px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    padding: 5px;
+    animation: dropdown-in 0.12s ease;
+}
+
+.context-menu button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    color: var(--text-2);
+    text-align: left;
+    transition: background-color 0.12s ease;
+}
+
+.context-menu button:hover {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+.context-menu button.danger {
+    color: var(--danger);
+}
+
+.context-menu button.danger:hover {
+    background: var(--danger-soft);
+}
+
+.context-menu-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 5px 8px;
+}

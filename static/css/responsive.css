@@ -1,0 +1,154 @@
+/*
+ * 移动端适配
+ * 布局修复：汉堡按钮并入 header 左侧（去除原版悬浮按钮遮挡内容的 hack）
+ */
+
+@media (max-width: 768px) {
+
+    /* 侧边栏抽屉化 */
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        box-shadow: none;
+        width: min(280px, 84vw);
+    }
+
+    .sidebar.mobile-open {
+        transform: translateX(0);
+        box-shadow: var(--shadow-lg);
+    }
+
+    /* 折叠按钮在移动端隐藏（用抽屉逻辑） */
+    .sidebar .toggle-btn {
+        display: none;
+    }
+
+    .sidebar-overlay.active {
+        display: block;
+    }
+
+    .mobile-menu-btn {
+        display: flex;
+    }
+
+    .main-header {
+        padding: 0 14px;
+    }
+
+    .main-body {
+        padding: 12px 12px 16px;
+    }
+
+    .card {
+        padding: 14px;
+        border-radius: var(--radius-md);
+    }
+
+    /* 工具栏堆叠 */
+    .accounts-toolbar .input-icon-wrap {
+        min-width: 100%;
+    }
+
+    /* 账户行：操作按钮换行铺满 */
+    .account-item {
+        flex-wrap: wrap;
+    }
+
+    .account-actions {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 4px;
+    }
+
+    /* 邮件页头部 */
+    .emails-header-actions {
+        width: 100%;
+    }
+
+    .emails-header-actions .btn {
+        flex: 1;
+    }
+
+    .emails-header-actions .btn .btn-label {
+        display: none;
+    }
+
+    /* 筛选栏 */
+    .email-filter-bar .input-icon-wrap {
+        min-width: 100%;
+    }
+
+    .email-filter-bar .dropdown {
+        flex: 1;
+    }
+
+    .email-filter-bar .dropdown-trigger {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    /* 邮件行：时间收窄 */
+    .email-date {
+        font-size: 11px;
+    }
+
+    .stat-chip {
+        flex: 1;
+        justify-content: center;
+        min-width: calc(50% - 8px);
+    }
+
+    /* 模态框全屏化 */
+    .modal-backdrop {
+        padding: 10px;
+    }
+
+    .modal-xl {
+        height: calc(100dvh - 20px);
+    }
+
+    .email-detail-head {
+        padding: 14px 16px;
+    }
+
+    .email-content-wrap {
+        padding: 12px 14px 16px;
+    }
+
+    .form-actions .btn {
+        flex: 1;
+    }
+}
+
+@media (max-width: 480px) {
+    .card-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .account-actions .btn .btn-label {
+        display: none;
+    }
+
+    .pagination-meta {
+        width: 100%;
+        text-align: center;
+        margin-right: 0;
+    }
+}
+
+/* 减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

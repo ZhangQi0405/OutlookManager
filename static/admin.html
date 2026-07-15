@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后台管理 - Outlook邮件管理系统</title>
+    <!-- 零外部依赖：复用主站样式体系 + 后台专属样式 -->
+    <link rel="stylesheet" href="/static/css/variables.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/accounts.css">
+    <link rel="stylesheet" href="/static/css/modals.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+
+<body class="admin-theme">
+    <!-- ============ SVG 图标库 ============ -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+        <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6L22 7"/></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+        <symbol id="i-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></symbol>
+        <symbol id="i-user-x" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5m0-5-5 5"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+        <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+        <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+        <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/></symbol>
+        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+        <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m7 7-7-7 7-7"/></symbol>
+        <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></symbol>
+        <symbol id="i-key" viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="m5 3 14 9-14 9V3Z"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="m10.29 3.86-8.47 14.14A2 2 0 0 0 3.53 21h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    </svg>
+
+    <!-- ============ 登录/初始化页面 ============ -->
+    <div id="adminAuthPage" class="auth-page">
+        <div class="auth-box">
+            <div class="auth-logo">
+                <div class="auth-logo-mark" style="background:linear-gradient(135deg,#6366f1,#818cf8)">
+                    <svg class="icon"><use href="#i-settings"/></svg>
+                </div>
+                <h1>后台管理系统</h1>
+                <p>Outlook Manager Admin</p>
+            </div>
+
+            <!-- 初始化密码表单 -->
+            <div id="setupForm" class="auth-card hidden">
+                <h2><svg class="icon"><use href="#i-shield"/></svg> 初始化管理员</h2>
+                <p class="form-hint" style="margin:-10px 0 16px">首次使用，请设置管理员密码</p>
+                <div class="form-group">
+                    <label class="form-label">管理员账户</label>
+                    <input type="text" value="admin" disabled class="form-input" style="cursor:not-allowed;opacity:.7">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">设置密码（至少6位）</label>
+                    <input id="setupPassword" type="password" class="form-input" placeholder="请设置管理员密码"
+                        onkeypress="if(event.key==='Enter')setupAdminPassword()">
+                </div>
+                <div class="form-group" style="margin-bottom:6px">
+                    <label class="form-label">确认密码</label>
+                    <input id="setupConfirmPassword" type="password" class="form-input" placeholder="再次输入密码确认"
+                        onkeypress="if(event.key==='Enter')setupAdminPassword()">
+                </div>
+                <p id="setupError" class="auth-error"></p>
+                <button id="setupBtn" class="btn btn-primary btn-block" style="padding:11px" onclick="setupAdminPassword()">
+                    完成设置 <svg class="icon"><use href="#i-check"/></svg>
+                </button>
+            </div>
+
+            <!-- 登录表单 -->
+            <div id="loginForm" class="auth-card hidden">
+                <h2><svg class="icon"><use href="#i-login"/></svg> 管理员登录</h2>
+                <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <input id="loginUsername" type="text" class="form-input" placeholder="请输入管理员用户名" value="admin"
+                        onkeypress="if(event.key==='Enter')adminLogin()">
+                </div>
+                <div class="form-group" style="margin-bottom:6px">
+                    <label class="form-label">密码</label>
+                    <input id="loginPassword" type="password" class="form-input" placeholder="请输入管理员密码"
+                        onkeypress="if(event.key==='Enter')adminLogin()">
+                </div>
+                <p id="loginError" class="auth-error"></p>
+                <button id="loginBtn" class="btn btn-primary btn-block" style="padding:11px" onclick="adminLogin()">
+                    登录系统 <svg class="icon"><use href="#i-arrow-right"/></svg>
+                </button>
+                <p class="auth-switch"><a href="/">← 返回主站</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 主管理面板 ============ -->
+    <div id="adminPanel" class="hidden" style="width:100%;height:100%">
+        <div class="app-container">
+            <!-- 移动端遮罩 -->
+            <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+            <!-- 左侧菜单 -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-header">
+                    <div class="logo">
+                        <div class="logo-mark" style="background:linear-gradient(135deg,#6366f1,#818cf8)">
+                            <svg class="icon"><use href="#i-settings"/></svg>
+                        </div>
+                        <div>
+                            <h1>后台管理</h1>
+                            <p>Admin Panel</p>
+                        </div>
+                    </div>
+                    <button class="toggle-btn" onclick="toggleSidebar()" title="折叠侧边栏">
+                        <svg class="icon"><use href="#i-menu"/></svg>
+                    </button>
+                </div>
+                <nav class="sidebar-nav">
+                    <button class="nav-item active" data-page="dashboard" onclick="showAdminPage('dashboard', this)">
+                        <svg class="icon"><use href="#i-grid"/></svg>
+                        <span class="nav-text">系统概览</span>
+                    </button>
+                    <button class="nav-item" data-page="users" onclick="showAdminPage('users', this)">
+                        <svg class="icon"><use href="#i-user"/></svg>
+                        <span class="nav-text">用户管理</span>
+                    </button>
+                    <button class="nav-item" data-page="emails" onclick="showAdminPage('emails', this)">
+                        <svg class="icon"><use href="#i-mail"/></svg>
+                        <span class="nav-text">邮箱管理</span>
+                    </button>
+                </nav>
+
+                <!-- 底部管理员信息 -->
+                <div class="sidebar-footer">
+                    <div class="sidebar-user-btn" style="cursor:default">
+                        <div class="avatar" style="background:#6366f1">A</div>
+                        <div class="sidebar-user-meta">
+                            <div class="name">Admin</div>
+                            <div class="sub">管理员</div>
+                        </div>
+                        <button onclick="adminLogout()" title="退出登录" class="toggle-btn" style="width:32px;height:32px">
+                            <svg class="icon"><use href="#i-logout"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 主内容区 -->
+            <main class="main-content">
+                <header class="main-header">
+                    <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">
+                        <svg class="icon icon-lg"><use href="#i-menu"/></svg>
+                    </button>
+                    <h2 id="adminPageTitle">系统概览</h2>
+                    <div class="header-right" id="adminHeaderActions"></div>
+                </header>
+
+                <div class="main-body scroll-area">
+                    <!-- ===== 系统概览页 ===== -->
+                    <div id="dashboardPage" class="page active">
+                        <div class="stats-grid">
+                            <div class="stat-card" style="background:linear-gradient(135deg,#6366f1,#818cf8)">
+                                <div class="stat-icon"><svg class="icon"><use href="#i-user"/></svg></div>
+                                <div class="stat-info">
+                                    <p class="stat-label">总用户数</p>
+                                    <h3 class="stat-value" id="statTotalUsers">0</h3>
+                                </div>
+                            </div>
+                            <div class="stat-card" style="background:linear-gradient(135deg,#10b981,#34d399)">
+                                <div class="stat-icon"><svg class="icon"><use href="#i-user-check"/></svg></div>
+                                <div class="stat-info">
+                                    <p class="stat-label">活跃用户</p>
+                                    <h3 class="stat-value" id="statActiveUsers">0</h3>
+                                </div>
+                            </div>
+                            <div class="stat-card" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">
+                                <div class="stat-icon"><svg class="icon"><use href="#i-user-x"/></svg></div>
+                                <div class="stat-info">
+                                    <p class="stat-label">停用用户</p>
+                                    <h3 class="stat-value" id="statDisabledUsers">0</h3>
+                                </div>
+                            </div>
+                            <div class="stat-card" style="background:linear-gradient(135deg,#3b82f6,#60a5fa)">
+                                <div class="stat-icon"><svg class="icon"><use href="#i-mail"/></svg></div>
+                                <div class="stat-info">
+                                    <p class="stat-label">邮箱账户</p>
+                                    <h3 class="stat-value" id="statTotalAccounts">0</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card" style="margin-top:16px">
+                            <div class="card-title" style="display:flex;align-items:center;gap:8px">
+                                <svg class="icon" style="color:#6366f1"><use href="#i-info"/></svg> 系统信息
+                            </div>
+                            <div class="sysinfo-grid">
+                                <div class="sysinfo-item">
+                                    <div class="k">系统版本</div>
+                                    <div class="v">Outlook Manager v2.1.0</div>
+                                </div>
+                                <div class="sysinfo-item">
+                                    <div class="k">活跃邮箱</div>
+                                    <div class="v" id="statActiveAccounts">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== 用户管理页 ===== -->
+                    <div id="usersPage" class="page">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="card-title">用户列表</div>
+                                    <div class="card-sub">管理系统中的所有用户账户</div>
+                                </div>
+                                <div class="card-actions">
+                                    <div class="input-icon-wrap">
+                                        <svg class="icon"><use href="#i-search"/></svg>
+                                        <input type="text" id="userSearchInput" class="form-input" placeholder="搜索用户名..."
+                                            style="width:200px" onkeypress="if(event.key==='Enter')loadUsers(1)">
+                                    </div>
+                                    <button onclick="loadUsers(1)" class="btn btn-primary">
+                                        <svg class="icon"><use href="#i-search"/></svg> 搜索
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="admin-table-wrapper">
+                                <table class="admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>用户名</th>
+                                            <th>状态</th>
+                                            <th>邮箱数</th>
+                                            <th>注册时间</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="usersTableBody">
+                                        <tr><td colspan="6" class="cell-center"><span class="spinner spinner-lg"></span><p style="margin-top:8px">加载中...</p></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div id="usersPagination" class="pagination hidden" style="margin-top:16px"></div>
+                        </div>
+                    </div>
+
+                    <!-- ===== 邮箱管理页 ===== -->
+                    <div id="emailsPage" class="page">
+                        <div class="card">
+                            <!-- 用户选择视图 -->
+                            <div id="emailsUserSelect">
+                                <div class="card-header">
+                                    <div>
+                                        <div class="card-title">邮箱管理</div>
+                                        <div class="card-sub">选择用户查看其邮箱账户</div>
+                                    </div>
+                                </div>
+                                <div class="admin-table-wrapper">
+                                    <table class="admin-table">
+                                        <thead>
+                                            <tr>
+                                                <th>用户名</th>
+                                                <th>邮箱数</th>
+                                                <th>操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="emailsUserListBody">
+                                            <tr><td colspan="3" class="cell-center"><span class="spinner spinner-lg"></span><p style="margin-top:8px">加载中...</p></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- 用户邮箱列表视图 -->
+                            <div id="emailsAccountList" class="hidden">
+                                <div class="card-header">
+                                    <div>
+                                        <div class="card-title"><span id="emailsUserName">-</span> 的邮箱</div>
+                                        <div class="card-sub">查看和管理用户的邮箱账户</div>
+                                    </div>
+                                    <div class="card-actions">
+                                        <button onclick="showEmailsUserSelect()" class="btn btn-outline">
+                                            <svg class="icon"><use href="#i-arrow-left"/></svg> 返回
+                                        </button>
+                                        <button onclick="showBatchImportModal()" class="btn btn-primary">
+                                            <svg class="icon"><use href="#i-upload"/></svg> 批量导入
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="admin-table-wrapper">
+                                    <table class="admin-table">
+                                        <thead>
+                                            <tr>
+                                                <th>邮箱地址</th>
+                                                <th>状态</th>
+                                                <th>标签</th>
+                                                <th>创建时间</th>
+                                                <th>操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="emailsAccountListBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- 邮件查看视图 -->
+                            <div id="emailsMailView" class="hidden">
+                                <div class="card-header">
+                                    <div class="card-title truncate" id="emailsMailTitle">邮件列表</div>
+                                    <button onclick="backToAccountList()" class="btn btn-outline">
+                                        <svg class="icon"><use href="#i-arrow-left"/></svg> 返回邮箱列表
+                                    </button>
+                                </div>
+                                <div id="emailsMailList" class="admin-email-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ============ 通知容器 ============ -->
+    <div id="notificationContainer" class="notification-container"></div>
+
+    <!-- ============ 重置密码模态框 ============ -->
+    <div id="resetPasswordModal" class="modal-backdrop hidden">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3><svg class="icon" style="color:#6366f1"><use href="#i-key"/></svg> 重置密码</h3>
+                <button class="modal-close" onclick="closeResetPasswordModal()">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="form-hint" style="margin:0 0 12px">为用户 <b id="resetUserName">-</b> 重置登录密码</p>
+                <div class="form-group" style="margin-bottom:4px">
+                    <label class="form-label">新密码（至少6位）</label>
+                    <input id="resetNewPassword" type="password" class="form-input" placeholder="请输入新密码">
+                </div>
+                <p id="resetError" class="auth-error"></p>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeResetPasswordModal()" class="btn btn-outline">取消</button>
+                <button onclick="confirmResetPassword()" class="btn btn-primary">确认重置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 批量导入模态框 ============ -->
+    <div id="batchImportModal" class="modal-backdrop hidden">
+        <div class="modal-content modal-md" style="max-width:620px">
+            <div class="modal-header">
+                <h3><svg class="icon" style="color:#6366f1"><use href="#i-upload"/></svg> 批量导入邮箱</h3>
+                <button class="modal-close" onclick="closeBatchImportModal()">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="form-hint" style="margin:0 0 10px">为用户 <b id="batchImportUserName">-</b> 批量导入邮箱账户</p>
+                <div class="form-group" style="margin-bottom:4px">
+                    <label class="form-label">账户信息</label>
+                    <p class="form-hint" style="margin:0 0 8px">格式：<code>邮箱----密码----客户端ID----刷新令牌</code>（每行一个）</p>
+                    <textarea id="batchImportData" rows="8" class="form-input mono" style="font-size:12.5px"
+                        placeholder="example@outlook.com----password----client_id----refresh_token"></textarea>
+                </div>
+                <p id="batchImportError" class="auth-error"></p>
+                <div id="batchImportResult" class="import-result hidden"></div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeBatchImportModal()" class="btn btn-outline">关闭</button>
+                <button onclick="confirmBatchImport()" id="batchImportBtn" class="btn btn-primary">开始导入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 邮件详情模态框 ============ -->
+    <div id="emailDetailModal" class="modal-backdrop hidden">
+        <div class="modal-content" style="max-width:860px">
+            <div class="modal-header">
+                <h3 id="emailDetailSubject">-</h3>
+                <button class="modal-close" onclick="closeEmailDetailModal()">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <div class="modal-body scroll-area">
+                <div class="admin-mail-meta">
+                    <div><span class="k">发件人：</span><span class="v" id="emailDetailFrom">-</span></div>
+                    <div><span class="k">收件人：</span><span class="v" id="emailDetailTo">-</span></div>
+                    <div class="full"><span class="k">时间：</span><span class="v" id="emailDetailDate">-</span></div>
+                </div>
+                <div id="emailDetailBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/admin.js" defer></script>
+</body>
+
+</html>
